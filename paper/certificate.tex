@@ -1,4 +1,9 @@
 \section{Finite lower bounds}\label{sec:finite}
+To finish the lower bound we need to rule out 18 gates for ranks four
+and five on nine inputs. The certificate records how to rule out every
+possible continuation of a partially built network.
+
+\paragraph{What remains after a prefix?}
 A claim $(n,r,L)$ excludes every network of size at most $L$ in the enlarged
 model. For a concrete prefix $P$ of length $p$ put
 \[
@@ -25,6 +30,16 @@ If a trace exceeds $D$, the prefix is impossible. If it attains $D$, its
 present wire cannot be touched again. Variation of that wire \emph{within}
 either layer therefore excludes the prefix. A difference solely between
 layers does not suffice.
+
+For example, consider rank five on nine inputs with $L=18$. Both
+reduced ranks on eight inputs need at least 16 gates by duality and
+the checked bound for rank four. Each extreme can therefore meet at
+most $18-16=2$ gates. At the first wire reuse, the extreme in
+\cref{lem:three} has already met two gates, and its wire still varies
+on $H_4$. This is precisely a frozen wire. For rank four on nine
+inputs, deleting a minimum leaves rank three, whose checked lower
+bound is only 14. The corresponding allowance rises to four, so the
+same argument no longer closes every branch at the first reuse.
 
 \paragraph{Enumeration.}
 Try one representative $(i,j)$ with $i<j$ for each unordered pair.
@@ -73,39 +88,39 @@ the table is reset for each claim and cross-claim dependencies have
 strictly smaller width.
 \end{proof}
 
-\begin{center}
-\begin{minipage}{0.96\linewidth}\small
-\textbf{Replay of an implicit preorder tree}\\[2pt]
-\texttt{visit}$(P,A,B,k)$: consume one opcode; reject a current separator.\\
-\hspace*{1em}1: verify $\max(|A|,|B|)>2^k$; return.\\
-\hspace*{1em}2: find a closed common-permutation key with budget $\ge k$; return.\\
-\hspace*{1em}3: find a saturated trace on a within-layer varying wire; return.\\
-\hspace*{1em}0: require $k>0$; enumerate $i<j$ in lexicographic order.\\
-\hspace*{2em}Skip fixed permutations and pairs exceeding a trace allowance.\\
-\hspace*{2em}For each remaining $g$, call \texttt{visit}$(Pg,gA,gB,k-1)$.\\
-\hspace*{2em}Record the closed key and budget.\\
-Reject failed predicates, invalid opcodes, missing bytes and trailing nodes.
-\end{minipage}
-\end{center}
+\paragraph{Reading the transcript.}
+Each node occupies one byte in preorder. Byte 0 opens an expansion.
+The reader recomputes the useful pairs in lexicographic order and
+visits one child for each pair within the path allowances. It records
+the parent only after all children close. Bytes 1, 2 and 3 close a
+node by cardinality, a completed reference or a frozen wire,
+respectively. The reader rejects any failed check, unknown byte,
+premature end or data left after the root closes.
 
 \section{The exact size}
 \begin{proof}[Proof of \cref{thm:main}]
-By \cref{prop:replay}, the certificate excludes budget 18 at ranks four
-and five on nine inputs. Rank duality covers rank six. Thus
-\[
-  \min\{C(9,4),C(9,5),C(9,6)\}\ge 19.
-\]
-The layer of weight five has respectively five and six zeros at widths ten
-and eleven. It is a boundary layer for each of $(10,5),(10,6),(11,6)$.
-Hence the two applications of \cref{cor:step} give
+At width eleven, $H_5$ is the lower boundary for rank six.
+At width ten it is the lower boundary for rank five. Both layers
+have at least five zeros and five ones. Since $C(10,6)=C(10,5)$
+by duality, two applications of~\eqref{eq:deletion} give
 \[
 \begin{aligned}
- C(10,5)&\ge 3+\min\{C(9,4),C(9,5)\}\ge22,\\
- C(10,6)&\ge 3+\min\{C(9,5),C(9,6)\}\ge22,\\
- C(11,6)&\ge 3+\min\{C(10,5),C(10,6)\}\ge25.
+ C(11,6)&\ge 3+C(10,5)\\
+        &\ge 6+\min\{C(9,4),C(9,5)\}\\
+        &\ge 6+19=25.
 \end{aligned}
-\] This suffices for the
-fixed-wire, lower-index-minimum model. For the opposite inequality, the
-25 comparators in \cref{fig:net} yield the required bit on wire 5 on all
-$2^{11}$ binary inputs by exhaustive evaluation. Apply \cref{prop:zero}.
+\]
+The last line uses \cref{prop:replay} for the two claims $(9,4,18)$
+and $(9,5,18)$. This lower bound holds for every fixed output and
+either gate orientation.
+
+For equality, Dobbelaere's 25 gates in \cref{fig:net} give the
+required bit on wire 5 on all $2^{11}$ binary inputs by exhaustive
+evaluation. Apply \cref{prop:zero}.
 \end{proof}
+
+The central nine-input bound also follows directly from the
+eight-input certificate. On $H_4$ at width nine there are four ones
+and five zeros. Thus \eqref{eq:deletion} and $C(8,5)=C(8,4)$ give
+$C(9,5)\ge3+C(8,4)\ge19$. This explains the short replay for
+$(9,5,18)$ in \cref{tab:counts}.

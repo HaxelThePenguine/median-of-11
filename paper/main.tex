@@ -11,38 +11,54 @@
 \newcommand{\wt}{\operatorname{wt}}
 \title[Optimal median selection on eleven inputs]{Optimality of a 25-Comparator Median Selection Network on Eleven Inputs}
 \author{Rocco Martino}
-\date{24 November 2026, version 1.0.3}
+\date{Expository revision of version 1.0.3, 17 December 2026}
 \keywords{Comparator networks, order statistics, size optimality, computer-assisted proof}
 \subjclass[2020]{68P10, 68Q17}
 \begin{document}
 \begin{abstract}
-We prove that a fixed compare-exchange network needs at least 25
-comparators to select the median of eleven inputs, even with arbitrary
-depth, either gate orientation and a freely chosen fixed output wire.
-Dobbelaere's 25-comparator construction attains the bound on the middle
-wire. The lower bound follows from a deletion argument. Selecting one
-rank fixes the entire output vector on each of two adjacent Boolean
-weight layers. This forces an extreme input to traverse at least three
-gates. A putative 24-gate network would therefore yield, after two
-deletions, a network of at most 18 gates selecting rank four, five or
-six on nine inputs. Rank duality and two certified finite exclusions
-rule out all three cases. Lean~4 checks the exact-size theorem and the
-decoded certificates for all 26 archived exclusions.
+Selecting the median of eleven inputs requires exactly 25
+compare-exchanges. Dobbelaere's network attains this size. For the
+lower bound we show how to remove an input together with at least
+three gates. Two such deletions would turn a 24-gate network into
+one with at most 18 gates on nine inputs. Two finite exclusions
+and rank symmetry rule this out. The proof allows arbitrary depth,
+either gate orientation and any fixed output wire. Lean~4 verifies
+the theorem and the decoded certificates.
 \end{abstract}
 \maketitle
 
 \section{Introduction}
-A comparator network for a median filter can discard ordering information
-as soon as the median is determined. An explicit circuit gives an upper
-bound on its cost. A matching lower bound must exclude every shorter
-sequence, including sequences of greater depth.
+Bert Dobbelaere's network uses 25 gates \cite{dobb}. Could 24 suffice
+if we allowed arbitrary depth?
 \begin{theorem}\label{thm:main}
 Over any totally ordered domain containing at least two values, consider
 eleven wires numbered $0,\ldots,10$. The minimum number of
 compare-exchanges with the smaller output on the lower-numbered wire
 that select the sixth smallest input on wire 5 is 25.
 \end{theorem}
-Dobbelaere's catalogue gives the construction used here \cite{dobb}.
+
+\paragraph{The deletion inequality.}
+Write $C(n,r)$ for the minimum size when we may orient each gate
+either way and choose any fixed output for the $r$th smallest input.
+Suppose $1<r<n$ and, for $s=n-r$ or $s=n-r+1$, a binary row with
+$s$ ones has at least four ones and four zeros. We will prove
+\begin{equation}\label{eq:deletion}
+ \boxed{\displaystyle C(n,r)\ \ge\ 3+\min\{C(n-1,r-1),\,C(n-1,r)\}.}
+\end{equation}
+The two terms correspond to deleting a minimum or a maximum.
+The wiring determines which extreme we can follow through three
+gates. Taking the smaller cost covers either outcome.
+
+For eleven inputs the two resulting ranks on ten inputs are mirror
+images. A second deletion leaves just two costs to bound.
+\[
+ C(11,6)\ge 3+C(10,5)
+ \ge 6+\min\{C(9,4),C(9,5)\}\ge 6+19=25.
+\]
+The final inequality uses the two exclusions proved by replay in
+\cref{sec:finite}.
+
+\paragraph{Related work.}
 Sekanina's eleven-input circuit has 26 compare-exchanges and 42 live
 min/max subcomponents \cite[Table 3]{sekanina}. A later image-filter
 study describes its seed circuits as optimal \cite{filter}. Neither
@@ -123,16 +139,26 @@ If $F$ selects on wire $q$, there exists $u\in H_w$, $u_q=0$, such that
 $F(H_w)=\{u\}$ and $F(H_{w+1})=\{u+e_q\}$.
 \end{lemma}
 \begin{proof}
-For a cover $x\le y$ from $H_w$ to $H_{w+1}$, the outputs are comparable
-and their weights differ by one. The selected coordinate changes from zero
-to one, exhausting that difference. Thus $F(y)=F(x)+e_q$.
-If $x,x'$ have weight $w$ and exchange one occupied position for another,
-their union is a common upper neighbour. Subtracting $e_q$ gives
-$F(x)=F(x')$. Given any two $w$-subsets, repeatedly move one element
-outside the target into one missing position. The symmetric difference
-decreases by two each time. This proves connectivity, including the
-singleton case $w=0$. Every $(w+1)$-subset has a $w$-subset, also when
-$w=n-1$. The cover identity gives the upper image.
+Take $x\in H_w$ and turn one zero into a one to obtain $y$.
+Monotonicity prevents any output bit from decreasing. Preservation
+of weight allows exactly one bit to increase. The selected bit must
+increase, so it accounts for the whole change:
+\[
+                         F(y)=F(x)+e_q.
+\]
+If $x'$ moves one of the ones in $x$ to an empty position, the
+coordinatewise maximum $y=x\vee x'$ has weight $w+1$. Hence
+\[
+                  F(x)=F(y)-e_q=F(x').
+\]
+For example, $11000$ and $10100$ both give $11100$ on adding the
+missing one. The identity forces their entire outputs to agree
+for any median network on five wires.
+
+We can reach any target of weight $w$ by moving misplaced ones
+to missing target positions, one at a time. Thus the lower image
+is a singleton, say $\{u\}$. Every upper row has a lower neighbour,
+so the first identity gives the upper image as well.
 \end{proof}
 Conversely, if both images of a prefix are singletons, any cover exhibits
 one differing coordinate, which separates the layers. On ordered distinct
@@ -147,24 +173,30 @@ In every rank-$r$ network an original input position and a choice of
 unique minimum or maximum exist whose route meets at least three gates.
 \end{lemma}
 \begin{proof}
-The syntactic support of a wire starts as its input singleton. At a gate
-both supports become the union of the two incoming supports. If all values
-on a support are the same bit, the wire carries that bit, by induction.
-A support of size at most four can be filled entirely with zeros or entirely
-with ones while extending each assignment to the same $H_s$. Its wire varies
-on that layer.
+\emph{Which wires still need a gate?}
+The support of a wire starts with its own input. At a gate both
+outgoing supports become the union of the incoming supports.
+If all bits on a support are equal, the wire carries their common
+value. On $H_s$ we can set any four or fewer positions all to zero
+or all to one and fill the remaining positions to reach weight $s$.
+Thus any wire with support of size at most four still varies on
+$H_s$. By \cref{lem:rigid} it must meet another gate.
 
-If all gates were disjoint, every final support would have size at most two,
-contradicting \cref{lem:rigid}. Let $g$ be the earliest gate reusing a
-wire and choose a reused port $a$. The preceding gates form a matching,
-so exactly one earlier gate $h$ touched $a$. Put a unique minimum on an
-input of $h$ if $a$ was its minimum output, a unique maximum otherwise.
-It traverses $h$, stays at $a$ until $g$, and takes the corresponding output
-of $g$. Each input of $g$ has support of size at most two. Even if both came
-from $h$, the union has size at most four. The output carrying the extreme
-therefore varies on $H_s$ and must be touched again by \cref{lem:rigid}.
-At its next encounter the chosen extreme is still on that wire. The variation
-test uses ordinary binary inputs to establish a property of the fixed wiring.
+\emph{Which extreme should we follow?}
+Let $g$ be the first gate to reuse a wire $a$. Such a gate exists,
+since disjoint gates alone would leave all supports of size at most
+two. Exactly one earlier gate $h$ touched $a$. If $a$ was the
+minimum output of $h$, place a unique global minimum at either
+input of $h$. Otherwise place a unique global maximum there.
+The extreme passes through $h$, waits on $a$, and passes through $g$.
+
+\emph{Why a third gate?}
+Before $g$ the gates were disjoint. Each input of $g$ therefore
+has support of size at most two. The outgoing wire carrying the
+extreme has support of size at most four, so it must meet another
+gate. The extreme stays on this wire until that encounter.
+The binary assignments force the existence of this gate in the
+fixed wiring. The strict extreme follows the resulting route.
 \end{proof}
 \begin{lemma}[Deletion]\label{lem:delete}
 Fix an input of an $m$-gate oriented network to a strict external sentinel.
@@ -174,35 +206,37 @@ network selects rank $r$, deleting a minimum selects $r-1$ when $r>1$,
 and deleting a maximum selects $r$ when $r<n$.
 \end{lemma}
 \begin{proof}
-Adjoin a value below, or above, the ordinary domain. Correctness extends
-to it by \cref{prop:zero}. At time $t$ maintain the sentinel position $p_t$
-and a bijection $\lambda_t$ from physical positions other than $p_t$ to
-reduced wire labels. Initially use any enumeration of those positions.
-The invariant is that each ordinary physical value equals the value at its
-label for every assignment of the remaining inputs.
+Adjoin a value strictly below or above the ordinary domain.
+By \cref{prop:zero} the network still selects the required rank.
+For a minimum sentinel, for example, a comparison on ports carrying
+$(x,-\infty)$ produces $(-\infty,x)$. Once we omit the sentinel,
+the only change is the physical location of $x$.
 
-If $(a,b)$ misses $p_t$, append $(\lambda_t(a),\lambda_t(b))$ to the
-reduced sequence and keep the bijection. Otherwise the sentinel takes its
-prescribed output, $a$ for a minimum and $b$ for a maximum. Transfer the
-label of the unique ordinary incoming port to the other outgoing port,
-leaving all unaffected labels fixed. This is a bijection on the new
-complement and requires no reduced gate. These updates prove the invariant
-and count by induction. They depend only on the wiring and sentinel sign.
-For the ranks specified, the selected value is ordinary. Hence the final
-bijection maps the original output to a single fixed reduced wire.
-Inserting the sentinel shifts the rank of each ordinary occurrence by one
-for a minimum and zero for a maximum, also with repeated values.
+Give each ordinary input a distinct reduced wire label. Maintain a
+bijection from the ordinary physical positions to these labels,
+with each physical value equal to the value on its reduced wire.
+A gate that misses the sentinel acts on the two corresponding
+labels in the same orientation. A gate that meets the sentinel
+sends it to its prescribed port. Transfer the ordinary input's
+label to the other output port and emit no gate. Both updates
+preserve the bijection and the equality of values.
+
+The reduced sequence has $m-d$ gates. Every label update depends
+only on the wiring and the sentinel's sign. For the stated ranks
+the selected value is ordinary, so its physical output maps to
+one fixed reduced wire. Removing a minimum lowers its rank by one.
+Removing a maximum leaves the rank unchanged. Both assertions count
+occurrences and therefore allow ties.
 \end{proof}
 \begin{corollary}\label{cor:step}
-For $1<r<n$ under the layer hypothesis of \cref{lem:three},
-\[
- C(n,r)\ \ge\ 3+\min\{C(n-1,r-1),C(n-1,r)\}.
-\]
+Under the hypotheses of \cref{lem:three}, an interior rank satisfies
+the deletion inequality~\eqref{eq:deletion}.
 \end{corollary}
 \begin{proof}
-Apply \cref{lem:three,lem:delete} to a minimum-size network. The witness
-sign determines which reduced rank is available; the smaller cost bounds
-both possibilities.
+Take an optimal network of size $m=C(n,r)$. By \cref{lem:three}
+some extreme meets $d\ge3$ gates. By \cref{lem:delete} the remaining
+$m-d$ gates select either rank $r-1$ or rank $r$ on $n-1$ wires.
+Thus $m-3\ge m-d\ge\min\{C(n-1,r-1),C(n-1,r)\}$.
 \end{proof}
 The layer hypothesis matters. The median of three takes three comparators,
 whereas adding three to either two-input extreme cost gives four.

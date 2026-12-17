@@ -1,22 +1,76 @@
 \documentclass[11pt]{article}
-\usepackage[margin=26mm]{geometry}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath}
 \usepackage[hidelinks]{hyperref}
 \hypersetup{pdftitle={Optimality of a 25-Comparator Median Selection Network on Eleven Inputs: Research Summary},pdfauthor={Rocco Martino}}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{8pt}
+\setlength{\parskip}{7pt}
 \pagestyle{empty}
 \begin{document}
-{\LARGE\bfseries Research Summary for External Review\par}
-{\large Optimality of a 25-Comparator Median Selection Network on Eleven Inputs\par}
-Rocco Martino \hfill \texttt{1.0.3} \hfill 24 November 2026
+{\LARGE\bfseries Why the median of eleven needs 25 gates\par}
+Rocco Martino \hfill Research summary, 17 December 2026
+\par\smallskip\hrule\medskip
 
-\textbf{Claim.} Exactly 25 comparators are necessary and sufficient to select the sixth smallest of eleven values on wire 5, numbered from zero. The inputs may tie and come from a total order with at least two values. The upper bound is Bert Dobbelaere's published 25-comparator construction with standard orientation. The lower bound allows unrestricted depth, either comparator orientation and any fixed output wire.
+Bert Dobbelaere's network selects the sixth smallest of eleven inputs
+on wire 5, numbered from zero, in 25 compare-exchanges. We prove that
+every shorter fixed network fails, even with unlimited depth, either
+gate orientation and any fixed output wire. The result holds on every
+total order with at least two values. Ties count with multiplicity.
 
-\textbf{Argument.} On the two Boolean layers straddling the selection threshold, monotonicity and preservation of Hamming weight force the complete output vector to be constant on each layer. At the first reuse of a wire, an extreme input can traverse two comparisons. Its current output still varies on a sufficiently balanced boundary layer, so it must meet a third comparator. Deleting that extreme leaves a smaller network and saves at least three comparisons. A 24-gate counterexample would leave at most 18 gates on nine inputs. Each possible surviving rank (four, five or six) needs at least 19, with rank six covered by duality.
+\textbf{The deletion inequality.}
+Let $C(n,r)$ be the minimum size for rank $r$ in this more general
+model. Write $H_s$ for the binary inputs with $s$ ones. For $1<r<n$,
+if either $H_{n-r}$ or $H_{n-r+1}$ has at least four zeros and four
+ones per row, then
+\[
+  \boxed{\displaystyle C(n,r)\ge 3+\min\{C(n-1,r-1),\,C(n-1,r)\}.}
+\]
 
-\textbf{Evidence.} Lean 4.19.0 checks the exact-size theorem and the decoded proof data for all 26 exclusions, comprising 174,008 certificate nodes. Standalone Python and C++ checkers replay the original gzip archive. Host tools check the correspondence between this archive and the Lean input. Development used substantial generative AI assistance. External human peer review and historical priority remain open.
+\textbf{Why every output matters.}
+Change a zero to a one in a row of weight $n-r$. No output can decrease,
+and the number of ones increases by exactly one. The selected bit
+must change, so all other outputs stay fixed. Two lower rows that
+exchange a zero and a one share an upper neighbour, hence have
+identical outputs. Such exchanges connect the lower layer. It follows
+that each layer has a single output vector. For example, the rows
+$11000$ and $10100$ both reach $11100$ by turning on one bit, so a
+median network on five wires must give them identical outputs.
 
-\textbf{Feedback sought.} Is there an earlier proof of size optimality for eleven inputs? Please scrutinize the choice of the balanced boundary layer at the first reused wire, the moving-bijection deletion proof, and the soundness of reusing a completed exclusion under a common wire permutation when the two prefixes have different extreme traces.
+\textbf{Why three gates disappear.}
+Stop at the first gate to reuse a wire. Choose a strict minimum or
+maximum that the earlier gate sends to this wire. It has now passed
+through two gates. Since all preceding gates were disjoint, its new
+wire depends on at most four original inputs. On the chosen layer
+we can fill these positions with all zeros or all ones. The wire
+still varies, so it must meet a third gate. The extreme stays there
+until it does.
 
-\textbf{Materials.} The \href{https://github.com/HaxelThePenguine/median-of-11}{repository} contains the paper, proof sources, and reviewer guide. Cite the version and Git commit of the archive used.
+Each gate on this route sends the extreme to a predetermined port.
+Delete the gate and transfer the other input's label to the surviving
+port. The reduced network selects rank $r-1$ after removing a minimum
+or rank $r$ after removing a maximum. The smaller cost covers both.
+
+\textbf{Where the computation enters.}
+The weight-five layer works at widths eleven and ten. Reversing the
+order gives $C(10,6)=C(10,5)$, so two deletions yield
+\[
+ C(11,6)\ge 3+C(10,5)\ge 6+\min\{C(9,4),C(9,5)\}\ge 6+19=25.
+\]
+The final inequality uses two certified exclusions of size at most 18.
+The central case also follows from $C(9,5)\ge 3+C(8,4)\ge19$.
+For rank four the same argument gives only 17 from the available
+eight-wire bounds. Its certificate checks the remaining possibilities
+in 167\,917 nodes.
+
+\textbf{Why the witness suffices.}
+Dobbelaere's network passes all $2^{11}$ binary tests. Thresholding
+commutes with every gate and the median. If two ordered values differed,
+thresholding at the larger one would distinguish them.
+
+\par\medskip\hrule\smallskip
+{\small The \href{https://github.com/HaxelThePenguine/median-of-11}{project repository}
+contains the manuscript, the Lean~4 proofs and the Python and C++ readers.
+The kernel checks the decoded certificates. Host tools check their
+correspondence with the archive. Development used substantial generative
+AI assistance. External peer review and historical priority remain open.\par}
 \end{document}
